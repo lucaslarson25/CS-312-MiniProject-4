@@ -13,6 +13,11 @@
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
             <a class="navbar-brand" href="#">Mini Blog!</a>
+            <% if(currentUser === null){ %>
+                <a class="navbar-brand" href="login">Login</a>
+            <% } else { %>
+                <a class="navbar-brand" href="login"><%= currentUser.name %></a>
+            <% } %>
         </div>
     </nav>
 
@@ -29,10 +34,6 @@
                 <div class="mb-3">
                   <label for="title" class="form-label">Title</label>
                   <input type="text" name="title" id="title" class="form-control" required>
-                </div>
-                <div class="mb-3">
-                  <label for="author" class="form-label">Author</label>
-                  <input type="text" name="author" id="author" class="form-control" required>
                 </div>
                 <div class="mb-3">
                   <label for="text" class="form-label">Post Content</label>
@@ -55,7 +56,11 @@
                     <div class="card-body text-center">
                         <h2 class="card-title mb-3">Mini Blog Spot!</h2>
                         <h5 class="card-subtitle mb-4 text-muted">Start a new conversation by creating a post!</h5>
-                        <a href="#" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#createPostModal">Create New Post</a>
+                        <% if(currentUser === null){ %>
+                            <a href="login" class="btn btn-primary btn-lg">Login!</a>
+                        <% } else { %>
+                            <a href="#" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#createPostModal">Create New Post</a>
+                        <% } %>
                     </div>
                 </div>
             </div>
@@ -71,40 +76,38 @@
                         <div class="card-body">
                             <h5 class="card-title"><%= post.title %></h5>
                             <h6 class="card-subtitle mb-2 text-muted">
-                                By <%= post.author %>
-                                    — <%= new Date(post.timestamp).toLocaleString() %>
+                                By <%= post.creator_name %>
+                                    — <%= new Date(post.date_created).toLocaleString() %>
                             </h6>
-                            <p class="card-text"><%= post.text %></p>
+                            <p class="card-text"><%= post.body %></p>
                             <div class="row-md-6">
-                                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editPostModal-<%= post.id %>">Edit</button>
-                                <a href="#" class="btn btn-danger btn-sm" onclick="if(confirm('Are you sure you want to delete this post?')) fetch('/posts/<%= post.id %>', {method: 'DELETE'}).then(res => res.ok ? location.reload() : alert('Failed'));">Delete</a>
+                                <% if(currentUser !== null  && currentUser.id === post.creator_user_id){ %>
+                                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editPostModal-<%= post.blog_id %>">Edit</button>
+                                    <a href="#" class="btn btn-danger btn-sm" onclick="if(confirm('Are you sure you want to delete this post?')) fetch('posts/<%= post.blog_id %>', {method: 'DELETE'}).then(res => res.ok ? location.reload() : alert('Failed'));">Delete</a>
+                                <% } %>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Edit Post Modal -->
-                <div class="modal fade" id="editPostModal-<%= post.id %>" tabindex="-1" aria-labelledby="editPostModalLabel-<%= post.id %>" aria-hidden="true">
+                <div class="modal fade" id="editPostModal-<%= post.blog_id %>" tabindex="-1" aria-labelledby="editPostModalLabel-<%= post.blog_id %>" aria-hidden="true">
                     <div class="modal-dialog modal-lg modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                        <h5 class="modal-title" id="editPostModalLabel-<%= post.id %>">Edit Post</h5>
+                        <h5 class="modal-title" id="editPostModalLabel-<%= post.blog_id %>">Edit Post</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                 
-                        <form action="/posts/edit/<%= post.id %>" method="POST">
+                        <form action="/posts/edit/<%= post.blog_id %>" method="POST">
                         <div class="modal-body">
                             <div class="mb-3">
                             <label for="title-<%= post.id %>" class="form-label">Title</label>
-                            <input type="text" name="title" id="title-<%= post.id %>" class="form-control" value="<%= post.title %>" disabled>
-                            </div>
-                            <div class="mb-3">
-                            <label for="author-<%= post.id %>" class="form-label">Author</label>
-                            <input type="text" name="author" id="author-<%= post.id %>" class="form-control" value="<%= post.author %>" disabled>
+                            <input type="text" name="title" id="title-<%= post.blog_id %>" class="form-control" value="<%= post.title %>">
                             </div>
                             <div class="mb-3">
                             <label for="text-<%= post.id %>" class="form-label">Post Content</label>
-                            <textarea name="text" id="text-<%= post.id %>" rows="4" class="form-control" required><%= post.text %></textarea>
+                            <textarea name="text" id="text-<%= post.blog_id %>" rows="4" class="form-control" required><%= post.body %></textarea>
                             </div>
                         </div>
                 
