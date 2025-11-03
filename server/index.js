@@ -22,6 +22,21 @@ db.connect();
 
 currentUser = null;
 
+app.get('/auth/user', (req, res) => {
+    res.json({ currentUser });
+  });
+
+app.get('/posts/all', async (req, res) => {
+    const result = await db.query(`
+      SELECT blogs.blog_id, blogs.title, blogs.body, blogs.date_created,
+             blogs.creator_user_id, users.name AS creator_name
+      FROM blogs
+      JOIN users ON blogs.creator_user_id = users.user_id
+      ORDER BY blogs.date_created DESC
+    `);
+    res.json(result.rows);
+  });
+
 app.get('/', async (req, res) => {
     const posts = await db.query(`
         SELECT 
@@ -37,14 +52,6 @@ app.get('/', async (req, res) => {
     );
     res.render("index.ejs", {posts: posts.rows, currentUser});
     console.log(posts.rows);
-});
-
-app.get('/login', (req, res) => {
-    res.render("login.ejs", {error:null, msg:null});
-});
-
-app.get('/signup', (req, res) => {
-    res.render("signup.ejs", {error:null});
 });
 
 app.post('/posts', async (req, res) => {
@@ -114,9 +121,7 @@ app.post('/signup', async (req, res) => {
         );
 
         if (existingUser.rows.length > 0) {
-            return res.render("signup.ejs", { 
-                error: "That username is already taken. Please choose another." 
-            });
+            return res.status(400).json({ error: "That username is already taken." });
         }
         const result = await db.query(
             "INSERT INTO users (user_id, name, email, password) VALUES ($1, $2, $3, $4)",
@@ -125,16 +130,11 @@ app.post('/signup', async (req, res) => {
 
         console.log("User created:", result.rowCount);
 
-        res.render("login.ejs", { 
-            error: null, 
-            msg: "User creation successful! Please log in." 
-        });
+        res.json({ success: true, msg: "User created successfully." });
 
     } catch (err) {
         console.error("Signup error:", err);
-        res.render("signup.ejs", { 
-            error: "Error creating user: " + err.message 
-        });
+        res.status(500).json({ error: "Error creating user: " + err.message });
     }
 });
 
@@ -149,19 +149,13 @@ app.post('/login', async (req, res) => {
         );
 
         if (result.rows.length === 0) {
-            return res.render("login.ejs", { 
-                error: "No account found with that username.", 
-                msg: null 
-            });
+            return res.status(400).json({ error: "No account found with that username." });
         }
 
         const user = result.rows[0];
 
         if (user.password !== pw) {
-            return res.render("login.ejs", { 
-                error: "Incorrect password. Please try again.", 
-                msg: null 
-            });
+            return res.status(400).json({ error: "Incorrect password. Please try again." });
         }
 
         currentUser = {
@@ -169,14 +163,11 @@ app.post('/login', async (req, res) => {
             name: user.name
         };
 
-        res.redirect("/");
+        return res.json({ success: true, currentUser });
 
     } catch (err) {
         console.error("Login error:", err);
-        res.render("login.ejs", { 
-            error: "Error logging in: " + err.message, 
-            msg: null 
-        });
+        res.status(500).json({ error: "Error logging in: " + err.message });
     }
 });
 
